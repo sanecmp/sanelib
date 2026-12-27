@@ -63,6 +63,23 @@ def test_activity_batch_preserves_observation_order_and_issue_keys(session: Sess
     assert parse_activity_batch(data) == batch
     assert json.loads(data)["records"][-1]["wnd_ident"] is None
 
+def test_activity_discards_unknown_diagnostic_details() -> None:
+    batch = ActivityBatch(records=(
+        EnforcementFailure(
+            ident=UUID(int=1), timestamp=120, reason=EnforcementFailureReason.CLOSE_FAILED,
+            application_ident=13, wnd_ident=11,
+        ),
+        RecoveryNotice(ident=UUID(int=2), timestamp=121, reason="reset"),
+    ))
+    payload = batch.model_dump(mode="json")
+
+    for record in payload["records"]:
+        record["details"] = {"attempt": 2}
+
+    received = parse_activity_request(json.dumps(payload).encode())
+
+    assert received == batch
+
 @pytest.mark.parametrize(("reason", "window"), [
     ("window_unavailable", 0),
     ("close_failed", None),

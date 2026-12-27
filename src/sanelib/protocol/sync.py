@@ -5,7 +5,7 @@ from enum import StrEnum
 from typing import Annotated, Self
 
 from packaging.version import InvalidVersion, Version
-from pydantic import Field, JsonValue, field_validator, model_validator
+from pydantic import ConfigDict, Field, JsonValue, field_validator, model_validator
 
 from ..exceptions import ProtocolError
 from ..utils.validation import NonNegativeInt, parse_json_model, require_unique
@@ -71,7 +71,9 @@ class UpdateCommandPayload(ProtocolModel):
             return False
 
 class SyncRequest(ProtocolModel):
-    """Authenticated control request sent once per synchronization cycle."""
+    """Ignore new top-level client metadata, not fields inside accounts or command results."""
+
+    model_config = ConfigDict(extra="ignore")
 
     hostname: Annotated[str, Field(min_length=1, max_length=253, strict=True)]
     version: Annotated[str, Field(min_length=1, max_length=64, strict=True)]

@@ -23,6 +23,21 @@ def test_sync_messages_round_trip(sync_payload: dict[str, Any]) -> None:
     assert parse_sync_request(encode_sync_request(request)) == request
     assert parse_sync_response(encode_sync_response(response)) == response
 
+def test_sync_request_discards_unknown_metadata(sync_payload: dict[str, Any]) -> None:
+    payload = sync_payload["request"] | {"diagnostics": {"uptime": 120}}
+
+    request = parse_sync_request(json.dumps(payload))
+
+    assert json.loads(encode_sync_request(request)) == sync_payload["request"]
+
+@pytest.mark.parametrize("field", ["accounts", "command_results"])
+def test_sync_request_rejects_unknown_nested_fields(sync_payload: dict[str, Any], field: str) -> None:
+    payload = sync_payload["request"]
+    payload[field][0]["unexpected"] = True
+
+    with pytest.raises(ProtocolError, match=rf"{field}\[0\]\.unexpected: Extra inputs are not permitted"):
+        parse_sync_request(json.dumps(payload))
+
 def test_full_sync_preserves_catalogue_and_pending_commands(
     sync_payload: dict[str, Any], config_payload: dict[str, Any],
 ) -> None:
@@ -74,7 +89,7 @@ def test_sync_omits_unavailable_account_snapshot(
     ("field", "value", "message"),
     [
         pytest.param("config_ident", None, "config_ident", id="missing-config-id"),
-        pytest.param("unexpected", True, "Extra inputs are not permitted", id="unknown-field"),
+        pytest.param("config_ident", "1", "config_ident", id="string-config-id"),
         pytest.param(
             "command_results",
             [{"ident": 91, "status": "failed", "error": "x" * 1_025}],

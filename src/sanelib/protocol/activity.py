@@ -5,7 +5,7 @@ from enum import StrEnum
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import Field, TypeAdapter, model_validator
+from pydantic import ConfigDict, Field, TypeAdapter, model_validator
 
 from ..exceptions import PayloadTooLargeError, ProtocolError
 from ..utils.validation import NonEmptyString, parse_json_adapter, require_unique
@@ -83,6 +83,10 @@ class ApplicationSnapshot(_Snapshot):
     application: ApplicationIdentity | None = None
 
 class _Issue(ProtocolModel):
+    """Accept new diagnostic details without changing the recorded issue."""
+
+    model_config = ConfigDict(extra="ignore")
+
     ident: UUID
     revision: Annotated[int, Field(strict=True, ge=1, le=1)] = 1
     timestamp: Timestamp
