@@ -1,6 +1,6 @@
 # sanelib changelog
 
-### Unreleased
+### v0.2.1 [2026-12-27]
 * ** Ignore unknown metadata in sync requests and diagnostic events.
 
 ### v0.2.0 [2026-12-22]
